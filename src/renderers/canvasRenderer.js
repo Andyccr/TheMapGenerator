@@ -20,7 +20,7 @@ export class CanvasRenderer {
   constructor(canvas) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
-    /** @type {{ cellSize: number, buckets: Map<string, number[]> } | null} */
+    /** @type {{ cellSize: number, buckets: Map<number, number[]> } | null} */
     this.index = null;
     this._indexSeed = "";
     this.dpr = 1;

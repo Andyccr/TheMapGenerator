@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.16.0
+
+- Autosave of a large sheet no longer stringifies every polygon into localStorage. The browser keeps a small peek there and the full world in IndexedDB, so a continental map does not freeze the tab on the first save.
+- Realm lines are counted in one pass and reused until the map changes, instead of scanning every cell once per kingdom on each inspect.
+- Brush and hit buckets use packed numeric keys. Mesh duals test neighbor links with a set built once, so polygon rebuild does not scan neighbor lists by hand. Neither change alters a seed's geography.
+
 ## 2.15.0
 
 - 过路 and 行程 sit in collapsed details, the same way 编辑格子 does. Create and diplomacy stay gated. 简报 copies the realm and river lines for the table.

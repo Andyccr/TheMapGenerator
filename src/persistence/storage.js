@@ -3,14 +3,44 @@
  * IndexedDB holds the full WorldData so maps near the cell cap still autosave.
  */
 const LS_KEY = "fwmg-autosave-v1";
+const LS_PEEK = "fwmg-autosave-peek-v1";
 const LS_SLOTS = "fwmg-slots-index-v1";
+/** Full JSON in localStorage is only a fallback. Continental sheets exceed the quota and freeze the tab while stringifying. */
+const LOCAL_CELL_LIMIT = 2500;
 const DB_NAME = "fwmg-v1";
 const STORE = "worlds";
 
 export const SLOT_COUNT = 6;
 
+/**
+ * @param {import("../types.js").WorldData} world
+ */
+function writePeek(world) {
+  try {
+    localStorage.setItem(
+      LS_PEEK,
+      JSON.stringify({
+        seed: world.meta?.seed || "",
+        mapName: world.meta?.mapName || "",
+        generatedAt: world.generatedAt || "",
+      }),
+    );
+  } catch {
+    /* quota */
+  }
+}
+
 /** @param {import("../types.js").WorldData} world */
 export function saveLocal(world) {
+  writePeek(world);
+  if ((world.cells?.length || 0) > LOCAL_CELL_LIMIT) {
+    try {
+      localStorage.removeItem(LS_KEY);
+    } catch {
+      /* ignore */
+    }
+    return false;
+  }
   try {
     localStorage.setItem(LS_KEY, JSON.stringify(world));
     return true;
@@ -32,6 +62,21 @@ export function loadLocal() {
 
 /** @returns {{ seed: string, mapName: string, generatedAt: string } | null} */
 export function peekAutosave() {
+  try {
+    const raw = localStorage.getItem(LS_PEEK);
+    if (raw) {
+      const peek = JSON.parse(raw);
+      if (peek && (peek.seed || peek.mapName)) {
+        return {
+          seed: String(peek.seed || ""),
+          mapName: String(peek.mapName || peek.seed || ""),
+          generatedAt: String(peek.generatedAt || ""),
+        };
+      }
+    }
+  } catch {
+    /* fall through */
+  }
   const w = loadLocal();
   if (!w?.meta) return null;
   return {

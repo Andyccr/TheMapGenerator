@@ -36,6 +36,21 @@ test("saveAutosave reports success when localStorage is writable", async () => {
   assert.equal(await saveAutosave(world), true);
 });
 
+test("a large sheet keeps only a peek in localStorage", () => {
+  const cells = Array.from({ length: 3000 }, (_, id) => ({ id }));
+  const big = {
+    version: 1,
+    meta: { seed: "big", mapName: "大图" },
+    cells,
+    generatedAt: "2026-02-02T00:00:00.000Z",
+  };
+  assert.equal(saveLocal(big), false);
+  assert.equal(loadLocal(), null);
+  const peek = peekAutosave();
+  assert.equal(peek.seed, "big");
+  assert.equal(peek.mapName, "大图");
+});
+
 test("named slots write an index and load back", async () => {
   assert.equal(SLOT_COUNT, 6);
   const empty = listSlotMeta();

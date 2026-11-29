@@ -17,7 +17,7 @@ import {
 import { tiesFor, otherId } from "../data/diplomacy.js";
 import { formatJourneySummary, journeysThrough } from "../data/journeys.js";
 import { climateBeltLabel, mapLatitude } from "../data/climate.js";
-import { realmBrief } from "../data/gazette.js";
+import { realmBrief, realmLandCount } from "../data/gazette.js";
 
 /** @param {string} s */
 export function escapeHtml(s) {
@@ -67,20 +67,11 @@ export function overviewInspectHtml(world, lodLabel) {
     inspectGroup(
       "邦国",
       [...world.regions]
-        .sort((a, b) => landCells(world, b.id) - landCells(world, a.id))
+        .sort((a, b) => realmLandCount(world, b.id) - realmLandCount(world, a.id))
         .slice(0, 4)
         .map((r) => [escapeHtml(r.name), escapeHtml(realmBrief(world, r))]),
     )
   );
-}
-
-/** @param {import("../types.js").WorldData} world @param {number} regionId */
-function landCells(world, regionId) {
-  let n = 0;
-  for (const c of world.cells) {
-    if (c.regionId === regionId && !c.ocean && !c.lake) n++;
-  }
-  return n;
 }
 
 /**
