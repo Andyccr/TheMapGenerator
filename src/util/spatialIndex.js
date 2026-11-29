@@ -1,17 +1,29 @@
 /**
  * Spatial hash so hit-testing thousands of polygons stays cheap.
  * Lives in util so the renderer never imports a generator module.
- *
+ * Bucket keys are packed numbers so a continental mesh does not allocate
+ * a string per cell on every brush tick.
+ */
+
+/**
+ * @param {number} gx
+ * @param {number} gy
+ */
+export function packBucket(gx, gy) {
+  return (gx + 0x800000) * 0x1000000 + (gy + 0x800000);
+}
+
+/**
  * @param {import("../types.js").Cell[]} cells
  * @param {number} spacing
  */
 export function buildSpatialIndex(cells, spacing) {
   const cellSize = Math.max(4, spacing * 2.2);
-  /** @type {Map<string, number[]>} */
+  /** @type {Map<number, number[]>} */
   const buckets = new Map();
   for (const c of cells) {
     if (!c.polygon || c.polygon.length < 3) continue;
-    const key = `${Math.floor(c.x / cellSize)},${Math.floor(c.y / cellSize)}`;
+    const key = packBucket(Math.floor(c.x / cellSize), Math.floor(c.y / cellSize));
     let b = buckets.get(key);
     if (!b) {
       b = [];
@@ -25,7 +37,7 @@ export function buildSpatialIndex(cells, spacing) {
 /**
  * Ids stored in the point's bucket and its eight neighbors.
  * The index keeps each cell once; the query spreads the search.
- * @param {{ cellSize: number, buckets: Map<string, number[]> }} index
+ * @param {{ cellSize: number, buckets: Map<number, number[]> }} index
  * @param {number} x
  * @param {number} y
  */
@@ -36,14 +48,14 @@ export function idsNear(index, x, y) {
   const out = [];
   for (let dy = -1; dy <= 1; dy++) {
     for (let dx = -1; dx <= 1; dx++) {
-      const bucket = index.buckets.get(`${gx + dx},${gy + dy}`);
+      const bucket = index.buckets.get(packBucket(gx + dx, gy + dy));
       if (bucket) out.push(...bucket);
     }
   }
   return out;
 }
 
-/** @type {WeakMap<object, { cellSize: number, buckets: Map<string, number[]> }>} */
+/** @type {WeakMap<object, { cellSize: number, buckets: Map<number, number[]> }>} */
 const diskGrids = new WeakMap();
 
 /**
@@ -66,10 +78,10 @@ function gridSpacing(cells) {
  */
 function buildCellGrid(cells, spacing) {
   const cellSize = spacing;
-  /** @type {Map<string, number[]>} */
+  /** @type {Map<number, number[]>} */
   const buckets = new Map();
   for (const c of cells) {
-    const key = `${Math.floor(c.x / cellSize)},${Math.floor(c.y / cellSize)}`;
+    const key = packBucket(Math.floor(c.x / cellSize), Math.floor(c.y / cellSize));
     let b = buckets.get(key);
     if (!b) {
       b = [];
@@ -107,7 +119,7 @@ export function cellsInDisk(cells, x, y, radius) {
   const out = [];
   for (let gy = gy0; gy <= gy1; gy++) {
     for (let gx = gx0; gx <= gx1; gx++) {
-      const bucket = buckets.get(`${gx},${gy}`);
+      const bucket = buckets.get(packBucket(gx, gy));
       if (!bucket) continue;
       for (const id of bucket) {
         const c = cells[id];
@@ -145,7 +157,7 @@ export function visitCellsInRect(cells, x0, y0, x1, y1, visit) {
   const gy1 = Math.floor(y1 / cellSize);
   for (let gy = gy0; gy <= gy1; gy++) {
     for (let gx = gx0; gx <= gx1; gx++) {
-      const bucket = buckets.get(`${gx},${gy}`);
+      const bucket = buckets.get(packBucket(gx, gy));
       if (!bucket) continue;
       for (const id of bucket) visit(id);
     }

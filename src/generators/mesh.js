@@ -97,6 +97,7 @@ export function createMesh(opts) {
     }
   }
 
+  const linked = cells.map((c) => new Set(c.neighbors));
   const rebuildPolygons = () => {
     for (const cell of cells) {
       const nbs = cell.neighbors
@@ -104,10 +105,11 @@ export function createMesh(opts) {
         .sort((a, b) => Math.atan2(a.y - cell.y, a.x - cell.x) - Math.atan2(b.y - cell.y, b.x - cell.x));
       /** @type {number[][]} */
       const verts = [];
+      const mine = linked[cell.id];
       for (let i = 0; i < nbs.length; i++) {
         const a = nbs[i];
         const b = nbs[(i + 1) % nbs.length];
-        if (a.neighbors.includes(b.id)) {
+        if (mine.has(a.id) && linked[a.id].has(b.id)) {
           const cc = circumcenter(cell.x, cell.y, a.x, a.y, b.x, b.y);
           verts.push([cc.x, cc.y]);
         }
